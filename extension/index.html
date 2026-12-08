@@ -1,0 +1,56 @@
+<!--
+  Copyright (c) 2026 Thaddeus MW.
+
+  New tab page of the browser extension: search page and settings only.
+  Paths are relative to the packed extension root (see extension/package.sh),
+  which copies every script, stylesheet and icon this page uses.
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>New Tab</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#000001">
+    <meta name="darkreader-lock" content="">
+    <link rel="icon" type="image/png" href="icon/favicon.png">
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles/index.css">
+    <link rel="stylesheet" href="styles/glass.css">
+    <link rel="stylesheet" href="styles/icons.css">
+    <link rel="stylesheet" href="styles/header.css">
+    <link rel="stylesheet" href="styles/sidebar.css">
+    <link rel="stylesheet" href="styles/settings.css">
+    <link rel="stylesheet" href="styles/content.css">
+    <link rel="stylesheet" href="styles/page.css">
+    <link rel="stylesheet" href="styles/notifications.css">
+    <link rel="stylesheet" href="styles/bookmarks.css">
+    <link rel="stylesheet" href="styles/search.css">
+</head>
+
+<body>
+    <!-- Define -->
+    <script src="code/define/elements.js"></script>
+    <script src="code/define/glass.js"></script>
+    <script src="code/define/page.js"></script>
+
+    <!-- Page Elements -->
+    <script src="code/functionality/saving.js"></script>
+    <script src="code/functionality/header.js"></script>
+    <script src="code/functionality/sidebar.js"></script>
+    <script src="code/notifications/notifications.js"></script>
+
+    <!-- Search Page -->
+    <script src="code/bookmarks/bookmark_elements.js"></script>
+    <script src="code/search/search_definitions.js"></script>
+    <script src="code/search/search_elements.js"></script>
+    <script src="code/search/search_page.js"></script>
+
+    <!-- Run -->
+    <script src="extension/extension.js"></script>
+</body>
+
+</html>

@@ -2,3 +2,5 @@ code/**/*.js
 code/*.js
 styles/*.css
 styles/*.css.map
+extension/**/*.js
+dist/

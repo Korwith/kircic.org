@@ -2,20 +2,19 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -43,3 +42,37 @@ jobs:
 
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # packs the search page + settings as browser extensions, on every branch
+  extension:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Dependencies
+        run: npm ci || npm install -D typescript sass
+
+      - name: Compile TypeScript
+        run: npx tsc
+
+      - name: Compile SCSS to flat CSS
+        run: npx sass styles:styles --style compressed
+
+      - name: Package browser extension
+        run: bash extension/package.sh ${{ runner.temp }}/extension
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/extension/kircic-search-chrome.zip
+          archive: false
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/extension/kircic-search-firefox.xpi
+          archive: false
