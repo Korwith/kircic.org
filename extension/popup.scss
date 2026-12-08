@@ -1,0 +1,25 @@
+/*
+ *   Copyright (c) 2026 Thaddeus MW.
+ *
+ */
+
+// toolbar popup: a fixed size frame around the search page
+// browsers cap popups at 800x600; under 767px wide the page uses its mobile layout
+$popup-width: 400px;
+$popup-height: 580px;
+
+html,
+body {
+    margin: 0;
+    width: $popup-width;
+    height: $popup-height;
+    overflow: hidden;
+    background-color: #000001;
+
+    iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+}
