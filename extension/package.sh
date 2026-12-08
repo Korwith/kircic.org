@@ -2,10 +2,11 @@
 #   Copyright (c) 2026 Thaddeus MW.
 #
 # Packs the search page + settings into browser extensions.
-# Run from the repo root after `npx tsc` and the sass build:
+# Run from the repo root after `npx tsc` and the sass build (styles and extension):
 #   bash extension/package.sh [out_dir]
 # Produces <out_dir>/kircic-search-chrome.zip and <out_dir>/kircic-search-firefox.xpi
-# Only the files extension/index.html links (and the icons they use) are packed.
+# Only the files the pages and manifest link (and the icons they use) are packed.
+# Every script and stylesheet is compiled from TypeScript / SCSS first: no .js or .css lives in extension/ in git.
 set -euo pipefail
 
 OUT="${1:-dist}"
@@ -14,10 +15,11 @@ VERSION="1.0.${GITHUB_RUN_NUMBER:-0}"
 
 rm -rf "$OUT"
 mkdir -p "$BUILD"
-cp extension/index.html "$BUILD/"
+PAGES="extension/index.html extension/popup.html"
+cp $PAGES "$BUILD/"
 
-# every script and stylesheet the page links
-for file in $(grep -oE '(code|styles|extension)/[A-Za-z0-9_./-]+\.(js|css)' extension/index.html); do
+# every script and stylesheet the pages and manifest (background) link
+for file in $(grep -ohE '(code|styles|extension)/[A-Za-z0-9_./-]+\.(js|css)' $PAGES extension/manifest.json | sort -u); do
     mkdir -p "$BUILD/$(dirname "$file")"
     cp "$file" "$BUILD/$file"
 done
@@ -35,14 +37,15 @@ done
 # drop source map comments (maps aren't packed)
 find "$BUILD" -name '*.css' -exec sed -i 's#/\*\# sourceMappingURL=[^*]*\*/##' {} +
 
-# one manifest per browser: chrome warns about the firefox-only key, so strip it there
+# one manifest per browser: chrome warns about the firefox-only key,
+# and each runs the background differently (chrome: service worker, firefox: scripts)
 pack() {
     local name="$1" filter="$2"
     jq --arg v "$VERSION" ".version = \$v | $filter" extension/manifest.json > "$BUILD/manifest.json"
     (cd "$BUILD" && zip -qr -X "../$name" .)
     echo "packed $OUT/$name ($VERSION)"
 }
-pack kircic-search-chrome.zip 'del(.browser_specific_settings)'
-pack kircic-search-firefox.xpi '.'
+pack kircic-search-chrome.zip 'del(.browser_specific_settings, .background.scripts)'
+pack kircic-search-firefox.xpi 'del(.background.service_worker)'
 
 rm -rf "$BUILD"

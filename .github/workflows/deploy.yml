@@ -62,7 +62,7 @@ jobs:
         run: npx tsc
 
       - name: Compile SCSS to flat CSS
-        run: npx sass styles:styles --style compressed
+        run: npx sass styles:styles extension:extension --style compressed
 
       - name: Package browser extension
         run: bash extension/package.sh ${{ runner.temp }}/extension

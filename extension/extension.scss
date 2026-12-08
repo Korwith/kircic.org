@@ -1,0 +1,10 @@
+/*
+ *   Copyright (c) 2026 Thaddeus MW.
+ *
+ */
+
+// Chromium injects `body { font-size: 75% }` into extension pages,
+// which shrinks every inherited size. Restore the browser default the site uses.
+body {
+    font-size: 100%;
+}

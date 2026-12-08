@@ -4,3 +4,5 @@ styles/*.css
 styles/*.css.map
 extension/**/*.js
 dist/
+extension/**/*.css
+extension/**/*.css.map
