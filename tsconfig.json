@@ -6,6 +6,7 @@
   "include": [
     "code/**/*.ts",
     "code/**/*.d.ts",
-    "sw.ts"
+    "sw.ts",
+    "extension/**/*.ts"
   ]
 }
