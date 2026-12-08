@@ -6,7 +6,7 @@
 // Entry point for the browser extension build (see extension/package.sh).
 // Reuses the site's header, settings and search page, but leaves out
 // every personal feature: home/photos, projects, codebase, history, notes,
-// the website links and the repo stats footer.
+// the snap.red link and the repo stats footer.
 // The site classes are typed against PageManager/PageContent/PageSidebar,
 // so the stand-ins below are cast where they are handed over.
 
@@ -31,20 +31,55 @@ class ExtensionManager {
     }
 }
 
-// sidebar holding only the settings panel
+// sidebar holding the traffic buttons, the kircic.org link and the settings panel
 // SidebarSegment reads `parent.sidebar` when the parent isn't a PageSidebar,
 // so this points at itself
 class ExtensionSidebar extends GlassPane {
     manager: ExtensionManager;
     sidebar: ExtensionSidebar = this;
+    header: ExtensionSidebarHeader;
     center: ExtensionSidebarCenter;
 
     constructor(manager: ExtensionManager) {
         super();
         this.element.classList.add('sidebar');
         this.manager = manager;
+        this.header = new ExtensionSidebarHeader(this);
         this.center = new ExtensionSidebarCenter(this);
         this.setParent(manager.element);
+    }
+}
+
+// top of the sidebar: the site's traffic buttons, and only the kircic.org link (no snap.red)
+class ExtensionSidebarHeader extends SidebarSegmentGroup {
+    traffic: SidebarSegmentTraffic;
+    links: ExtensionSidebarWebsites;
+
+    constructor(sidebar: ExtensionSidebar) {
+        super(sidebar as unknown as PageSidebar);
+        this.element.classList.add('header');
+        this.traffic = new SidebarSegmentTraffic(this as unknown as SidebarSegmentHeader);
+        this.links = new ExtensionSidebarWebsites(this);
+    }
+}
+
+class ExtensionSidebarWebsites extends SidebarSegment {
+    kircic: ExtensionLinkKircic;
+
+    constructor(parent: ExtensionSidebarHeader) {
+        super(parent);
+        this.element.classList.add('websites');
+        this.kircic = new ExtensionLinkKircic(this);
+    }
+}
+
+// the site's link points at '#home', which doesn't exist here, so this one leaves for the site
+// (the icon path is also what gets icon/stack.svg packed, see extension/package.sh)
+class ExtensionLinkKircic extends SidebarButtonLink {
+    constructor(segment: SidebarSegment) {
+        super(segment, { icon: '../icon/stack.svg' });
+        this.setText('kircic.org');
+        this.setHref('https://kircic.org');
     }
 }
 
