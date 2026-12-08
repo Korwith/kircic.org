@@ -39,4 +39,48 @@ class NewTabRedirect {
     }
 }
 
+// While the optional kircic.org permission is granted ("Sync Notes with kircic.org",
+// see ExtensionSiteSync in extension.ts), extension/sync.js runs on the site to sync notes.
+// The script is registered here rather than in the manifest, which would make the permission required.
+// Registrations are checked on every start since not every browser keeps them across sessions.
+class SiteSyncScript {
+    static readonly id: string = 'notes_sync';
+    static readonly origins: string[] = ['https://kircic.org/*', 'https://www.kircic.org/*'];
+    static readonly api: ExtensionAPI = NewTabRedirect.api;
+    private static queue: Promise<void> = Promise.resolve();
+
+    public static start(): void {
+        const update = () => SiteSyncScript.update();
+        SiteSyncScript.api.permissions.onAdded.addListener(update);
+        SiteSyncScript.api.permissions.onRemoved.addListener(update);
+        SiteSyncScript.api.runtime.onStartup.addListener(update);
+        SiteSyncScript.api.runtime.onInstalled.addListener(update);
+        update();
+    }
+
+    // one update at a time, registering the same id twice throws
+    private static update(): void {
+        SiteSyncScript.queue = SiteSyncScript.queue
+            .then(() => SiteSyncScript.apply())
+            .catch((error: unknown) => console.error('kircic.org notes sync:', error));
+    }
+
+    private static async apply(): Promise<void> {
+        const api: ExtensionAPI = SiteSyncScript.api;
+        const on: boolean = await api.permissions.contains({ origins: SiteSyncScript.origins });
+        const registered: boolean = (await api.scripting.getRegisteredContentScripts({ ids: [SiteSyncScript.id] })).length > 0;
+        if (on && !registered) {
+            await api.scripting.registerContentScripts([{
+                id: SiteSyncScript.id,
+                matches: SiteSyncScript.origins,
+                js: ['extension/sync.js'],
+                runAt: 'document_idle',
+            }]);
+        } else if (!on && registered) {
+            await api.scripting.unregisterContentScripts({ ids: [SiteSyncScript.id] });
+        }
+    }
+}
+
 NewTabRedirect.start();
+SiteSyncScript.start();

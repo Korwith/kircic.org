@@ -31,6 +31,16 @@ class NotesPage extends Page {
         this.element.classList.add('notes');
         this.content.registerPage('notes', this);
         this.segment_holder.display_holder.loadPreviousSave();
+
+        // notes saved by another tab (or synced in by the browser extension) show up right away
+        window.addEventListener('storage', () => this.reloadIfChanged());
+    }
+
+    // rebuilds the notes when the save no longer matches what is shown
+    public reloadIfChanged(): void {
+        const saved: NotesSaveData = this.getSavedNotesData() || { categories: [] };
+        const shown: NotesSaveData = this.segment_holder.display_holder.fetchSaveData();
+        if (JSON.stringify(saved) != JSON.stringify(shown)) this.segment_holder.display_holder.reloadSave();
     }
 
     // gathers data from the display holder and puts it in a savable format
@@ -211,6 +221,30 @@ class NoteDisplayHolder extends PageElement {
             const category: NoteCategory = this.createCategory(category_data.name);
             for (const note of category_data.notes) category.addNote(note.header, note.content);
         }
+    }
+
+    // replaces every category with the ones in the save
+    // keeps the selected category, and the note being edited when it still exists
+    // the editor text is left alone so nothing typed is lost
+    public reloadSave(): void {
+        const input: NoteInputHolder = this.holder.input_holder;
+        const selected: string | undefined = this.selected?.getName();
+        const editing: (NoteSave & { category: string }) | null = input.editing
+            ? { category: input.editing.category.getName(), ...input.editing.fetchSaveData() }
+            : null;
+
+        for (const category of this.category_list) category.element.remove();
+        this.category_list = [];
+        this.selected = null;
+        this.loadPreviousSave();
+        this.selectCategory((selected ? this.findCategory(selected) : undefined) || this.category_list[0] || null);
+        this.updateNotice();
+
+        const found: Note | undefined = editing ? this.findCategory(editing.category)?.notes.find((note: Note) =>
+            note.getHeader() == editing.header && note.getContent() == editing.content) : undefined;
+        input.editing = found || null;
+        found?.element.classList.add('editing');
+        if (!found) input.viewer.displayEditing(false);
     }
 
     // requests that the current notes are saved

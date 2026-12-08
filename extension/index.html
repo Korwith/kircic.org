@@ -1,7 +1,7 @@
 <!--
   Copyright (c) 2026 Thaddeus MW.
 
-  New tab page of the browser extension: search page and settings only.
+  New tab page of the browser extension: search page, notes page and settings.
   Paths are relative to the packed extension root (see extension/package.sh),
   which copies every script, stylesheet and icon this page uses.
 -->
@@ -27,8 +27,10 @@
     <link rel="stylesheet" href="styles/content.css">
     <link rel="stylesheet" href="styles/page.css">
     <link rel="stylesheet" href="styles/notifications.css">
+    <link rel="stylesheet" href="styles/text_viewer.css">
     <link rel="stylesheet" href="styles/bookmarks.css">
     <link rel="stylesheet" href="styles/search.css">
+    <link rel="stylesheet" href="styles/notes.css">
     <link rel="stylesheet" href="extension/extension.css">
 </head>
 
@@ -37,6 +39,7 @@
     <script src="code/define/elements.js"></script>
     <script src="code/define/glass.js"></script>
     <script src="code/define/page.js"></script>
+    <script src="code/define/text_viewer.js"></script>
 
     <!-- Page Elements -->
     <script src="code/functionality/saving.js"></script>
@@ -49,6 +52,10 @@
     <script src="code/search/search_definitions.js"></script>
     <script src="code/search/search_elements.js"></script>
     <script src="code/search/search_page.js"></script>
+
+    <!-- Notes Page -->
+    <script src="code/notes/notes_elements.js"></script>
+    <script src="code/notes/notes_page.js"></script>
 
     <!-- Run -->
     <script src="extension/extension.js"></script>

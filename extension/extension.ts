@@ -4,8 +4,8 @@
  */
 
 // Entry point for the browser extension build (see extension/package.sh).
-// Reuses the site's header, settings and search page, but leaves out
-// every personal feature: home/photos, projects, codebase, history, notes,
+// Reuses the site's header, settings, search page and notes page, but leaves out
+// every personal feature: home/photos, projects, codebase, history,
 // the snap.red link and the repo stats footer.
 // The site classes are typed against PageManager/PageContent/PageSidebar,
 // so the stand-ins below are cast where they are handed over.
@@ -83,35 +83,50 @@ class ExtensionLinkKircic extends SidebarButtonLink {
     }
 }
 
+// the site's Tools segment (Search and Notes), then the settings
 class ExtensionSidebarCenter extends SidebarSegmentGroup {
+    tools: SidebarSegmentTools;
     settings: SidebarSegmentSettings;
 
     constructor(sidebar: ExtensionSidebar) {
         super(sidebar as unknown as PageSidebar);
         this.element.classList.add('center');
+        this.tools = new SidebarSegmentTools(this);
         this.settings = new SidebarSegmentSettings(this as unknown as SidebarSegmentCenter);
     }
 }
 
-// content area with the search page as the only page
+// content area with the search and notes pages
+// the open page is kept in the url hash (index.html#notes) so a reload stays on it
 class ExtensionContent extends PageElement {
     manager: ExtensionManager;
     pages: Record<string, Page> = {};
     current: string = 'search';
     search: SearchPage;
+    notes: NotesPage;
 
     constructor(manager: ExtensionManager) {
         super();
         this.manager = manager;
         this.element.classList.add('content');
         this.search = new SearchPage(this as unknown as PageContent);
+        this.notes = new NotesPage(this as unknown as PageContent);
         this.setParent(manager.element);
-        this.search.toggle(true);
+
+        const key: string = decodeURIComponent(window.location.hash.slice(1));
+        this.showPage(key in this.pages ? key : 'search');
     }
 
     public registerPage(key: string, page: Page): void {
         this.pages[key] = page;
         page.setParent(this.element);
+    }
+
+    public showPage(key: string): void {
+        for (const name in this.pages) this.pages[name].toggle(key == name);
+        this.current = key;
+        history.replaceState(null, '', key == 'search' ? window.location.pathname + window.location.search : `#${key}`);
+        if (window.innerWidth <= 767) this.manager.shiftView(false);
     }
 }
 
@@ -174,15 +189,85 @@ class ExtensionNewTab {
     }
 }
 
+// notes are kept in extension storage (as a JSON string under "notes") so every extension page
+// (new tab and popup) and the kircic.org sync (extension/sync.ts) share them
+// the notes page still loads and saves its own localStorage copy, this keeps the two the same
+class ExtensionNotes {
+    private static readonly storage: NotesStorage = new NotesStorage();
+    // set while a change from extension storage is written, so it isn't sent straight back
+    private static applying: boolean = false;
+
+    public static local(): string | undefined {
+        const data: NotesSaveData | undefined = ExtensionNotes.storage.fetch();
+        return data ? JSON.stringify(data) : undefined;
+    }
+
+    // runs before the page is built: copies the shared notes into localStorage
+    // (or shares the local notes when nothing is stored yet)
+    public static async load(): Promise<void> {
+        const api: ExtensionAPI = ExtensionNewTab.api!;
+        const stored: unknown = (await api.storage.local.get('notes')).notes;
+        if (typeof stored == 'string') ExtensionNotes.write(stored);
+        else {
+            const local: string | undefined = ExtensionNotes.local();
+            if (local) await api.storage.local.set({ notes: local });
+        }
+    }
+
+    public static start(page: NotesPage): void {
+        const api: ExtensionAPI = ExtensionNewTab.api!;
+        window.addEventListener('storagesave', (e: Event) => {
+            if (ExtensionNotes.applying || (e as CustomEvent).detail != 'notes') return;
+            const local: string | undefined = ExtensionNotes.local();
+            if (local) api.storage.local.set({ notes: local });
+        });
+        // another extension page saved, or the notes were synced from kircic.org
+        api.storage.onChanged.addListener((changes: Record<string, ExtensionStorageChange>, area: string) => {
+            const notes: unknown = changes.notes?.newValue;
+            if (area != 'local' || typeof notes != 'string' || notes == ExtensionNotes.local()) return;
+            ExtensionNotes.write(notes);
+            page.reloadIfChanged();
+        });
+    }
+
+    private static write(notes: string): void {
+        ExtensionNotes.applying = true;
+        try { ExtensionNotes.storage.save(JSON.parse(notes)); }
+        finally { ExtensionNotes.applying = false; }
+    }
+}
+
+// "Sync Notes with kircic.org": off by default
+// the only state is the optional kircic.org permission: while it is granted the background script
+// runs extension/sync.js on the site, which merges its notes with the extension's (see background.ts)
+class ExtensionSiteSync {
+    public static readonly permission: ExtensionPermissions = {
+        origins: ['https://kircic.org/*', 'https://www.kircic.org/*'],
+    };
+
+    public static enabled(): Promise<boolean> {
+        return ExtensionNewTab.api!.permissions.contains(ExtensionSiteSync.permission);
+    }
+
+    // must be called straight from a click, like ExtensionNewTab.set
+    public static set(on: boolean): Promise<boolean> {
+        const api: ExtensionAPI = ExtensionNewTab.api!;
+        if (!on) return api.permissions.remove(ExtensionSiteSync.permission).then(() => true);
+        return api.permissions.request(ExtensionSiteSync.permission).catch(() => false);
+    }
+}
+
 // settings only the extension has, shown above "Other"
 class SidebarSettingsExtension extends SidebarSegment {
     new_tab: OptionNewTab;
+    site_sync: OptionSiteSync;
 
     constructor(parent: SidebarSegmentSettings) {
         super(parent);
         this.element.classList.add('extension');
         this.addCaption('Extension');
         this.new_tab = new OptionNewTab(this);
+        this.site_sync = new OptionSiteSync(this);
         parent.element.insertBefore(this.element, parent.other.element);
     }
 }
@@ -215,6 +300,45 @@ class OptionNewTab extends SettingOption {
     }
 }
 
-ExtensionEmbed.apply();
-const Extension: ExtensionManager = new ExtensionManager();
-if (ExtensionNewTab.api) new SidebarSettingsExtension(Extension.sidebar.center.settings);
+class OptionSiteSync extends SettingOption {
+    toggle: SettingOptionToggle;
+    segment: SidebarSettingsExtension;
+
+    constructor(parent: SidebarSettingsExtension) {
+        super(parent);
+        this.segment = parent;
+        this.toggle = new SettingOptionToggle(this);
+        // replaces the default handler, the permission prompt decides the final state
+        this.toggle.element.onclick = () => this.clicked();
+
+        this.element.classList.add('site_sync');
+        this.setName('Sync Notes with kircic.org');
+        ExtensionSiteSync.enabled().then((on: boolean) => this.toggle.toggle(on));
+    }
+
+    private async clicked(): Promise<void> {
+        const on: boolean = !this.toggle.isOn();
+        this.toggle.toggle(on);
+        const applied: boolean = await ExtensionSiteSync.set(on);
+        if (!applied) this.toggle.toggle(false);
+
+        const notifications: PageNotifications = this.segment.sidebar.manager.notifications;
+        if (!applied) notifications.sendNotification('warn', 'Syncing needs permission to access kircic.org.');
+        else notifications.sendNotification('info', on ? 'Notes sync whenever kircic.org is open.' : 'Notes no longer sync with kircic.org.');
+    }
+}
+
+// the shared notes are copied in before the notes page reads its save
+async function startExtension(): Promise<ExtensionManager> {
+    ExtensionEmbed.apply();
+    if (ExtensionNewTab.api) await ExtensionNotes.load().catch((error: unknown) => console.error(error));
+
+    const manager: ExtensionManager = new ExtensionManager();
+    if (ExtensionNewTab.api) {
+        new SidebarSettingsExtension(manager.sidebar.center.settings);
+        ExtensionNotes.start(manager.content.notes);
+    }
+    return manager;
+}
+
+const Extension: Promise<ExtensionManager> = startExtension();

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "kircic.org Search",
   "short_name": "kircic.org",
-  "description": "The kircic.org search page in your toolbar, and optionally as your new tab.",
+  "description": "The kircic.org search and notes pages in your toolbar, and optionally as your new tab.",
   "version": "1.0.0",
   "icons": {
     "16": "icon/favicon.png",
@@ -18,12 +18,13 @@
     "service_worker": "extension/background.js",
     "scripts": ["extension/background.js"]
   },
-  "permissions": ["storage"],
+  "permissions": ["storage", "scripting"],
   "optional_permissions": ["tabs"],
+  "optional_host_permissions": ["https://kircic.org/*", "https://www.kircic.org/*"],
   "browser_specific_settings": {
     "gecko": {
       "id": "search@kircic.org",
-      "strict_min_version": "121.0",
+      "strict_min_version": "128.0",
       "data_collection_permissions": {
         "required": ["none"]
       }

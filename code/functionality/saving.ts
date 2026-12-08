@@ -17,6 +17,8 @@ abstract class SaveStorage<T> {
         } catch(error: any) {
             throw new Error(error);
         }
+        // lets listeners know the key changed (the browser extension syncs notes on it)
+        window.dispatchEvent(new CustomEvent('storagesave', { detail: this.key }));
     }
 
     // fetches the data under this key for loading

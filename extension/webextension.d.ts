@@ -18,23 +18,46 @@ interface ExtensionTab {
 }
 
 interface ExtensionPermissions {
-    permissions: string[];
+    permissions?: string[];
+    origins?: string[];
+}
+
+interface ExtensionStorageChange {
+    oldValue?: unknown;
+    newValue?: unknown;
+}
+
+interface ExtensionContentScript {
+    id: string;
+    matches: string[];
+    js: string[];
+    runAt: 'document_start' | 'document_end' | 'document_idle';
 }
 
 interface ExtensionAPI {
     runtime: {
         getURL(path: string): string;
+        onStartup: ExtensionEvent<() => void>;
+        onInstalled: ExtensionEvent<() => void>;
     };
     storage: {
         local: {
-            get(key: string): Promise<Record<string, unknown>>;
+            get(keys: string | string[]): Promise<Record<string, unknown>>;
             set(items: Record<string, unknown>): Promise<void>;
         };
+        onChanged: ExtensionEvent<(changes: Record<string, ExtensionStorageChange>, area: string) => void>;
     };
     permissions: {
         contains(permissions: ExtensionPermissions): Promise<boolean>;
         request(permissions: ExtensionPermissions): Promise<boolean>;
         remove(permissions: ExtensionPermissions): Promise<boolean>;
+        onAdded: ExtensionEvent<(permissions: ExtensionPermissions) => void>;
+        onRemoved: ExtensionEvent<(permissions: ExtensionPermissions) => void>;
+    };
+    scripting: {
+        getRegisteredContentScripts(filter: { ids: string[] }): Promise<ExtensionContentScript[]>;
+        registerContentScripts(scripts: ExtensionContentScript[]): Promise<void>;
+        unregisterContentScripts(filter: { ids: string[] }): Promise<void>;
     };
     tabs: {
         update(id: number, properties: { url: string }): Promise<unknown>;
