@@ -1,12 +1,15 @@
+type ProjectCategory = 'app' | 'game' | 'mod';
+
 interface ProjectEntry {
     description: string;
     image: IconEntry;
     href: string;
-    category: string;
+    category: ProjectCategory;
     featured?: number;
     video?: string;
     background?: string;
     external_repo?: string;
+    button?: string;
 }
 
 interface ProjectEntryList {
@@ -105,5 +108,41 @@ const Project_Data: ProjectEntryList = {
         featured: 2,
         category: 'app',
         external_repo: 'file-manager',
+    },
+    'Legacy Tabs': {
+        description: 'Classic pre-2018 Chrome tabs for Firefox and every Gecko fork, installed with a single script.',
+        image: { icon: '../icon/globe.svg', size: '75%' },
+        href: 'https://github.com/Korwith/Legacy-Chrome-Tabs',
+        background: '../icon/legacychrometabs.jpg',
+        category: 'app',
+        button: 'GitHub',
+    },
+    'Kirmod': {
+        description: 'Performance and quality of life mod for Minecraft Beta 1.7.3 through 1.7.10.',
+        image: { icon: '../icon/cube.svg', size: '80%' },
+        href: 'https://github.com/Korwith/Kirmod',
+        category: 'mod',
+        button: 'GitHub',
+    },
+    'Kirmod Extras': {
+        description: 'Plugin for Kirmod that adds extra features, including the Recipe Book.',
+        image: { icon: '../icon/plugin.svg', size: '75%' },
+        href: 'https://github.com/Korwith/Kirmod-Extras',
+        category: 'mod',
+        button: 'GitHub',
+    },
+    'Storage Spaces': {
+        description: 'Kirmod plugin: name areas of your world that hold chests and see what is stored in them.',
+        image: { icon: '../icon/plugin.svg', size: '75%' },
+        href: 'https://github.com/Korwith/Storage-Spaces',
+        category: 'mod',
+        button: 'GitHub',
+    },
+    'MCPCommit': {
+        description: 'Shared GitHub Action that decompiles, patches, and builds Minecraft mods straight from a repo.',
+        image: { icon: '../icon/code.svg', size: '80%' },
+        href: 'https://github.com/Korwith/MCPCommit',
+        category: 'mod',
+        button: 'GitHub',
     }
 };

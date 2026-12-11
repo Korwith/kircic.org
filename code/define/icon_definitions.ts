@@ -29,6 +29,7 @@ const Language_Icons: IconEntry[] = [
     { icon: '../icon/typescript.svg', size: '75%' },
     { icon: '../icon/java.svg', size: '75%' },
     { icon: '../icon/lua.svg', size: '70%' },
+    { icon: '../icon/python.svg', size: '75%' },
     { icon: '../icon/html.svg', size: '80%' },
     { icon: '../icon/css.svg', size: '80%' },
     { icon: '../icon/linux.ico', size: '76%' },

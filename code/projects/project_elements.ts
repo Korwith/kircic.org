@@ -14,7 +14,7 @@ abstract class ProjectHolder extends PageElementScroll {
     }
 
     // handles global Project_Data
-    protected fetchProjectData(featured?: boolean, category?: 'app' | 'game'): ProjectEntryList {
+    protected fetchProjectData(featured?: boolean, category?: ProjectCategory): ProjectEntryList {
         const category_projects: ProjectEntryList = {};
         const featured_projects: ProjectEntryList = {};
         const non_featured_projects: ProjectEntryList = {};
@@ -39,7 +39,7 @@ abstract class ProjectHolder extends PageElementScroll {
     }
 
     // propogates project frames in the holder
-    protected loadProjects(featured?: boolean, category?: 'app' | 'game'): void {
+    protected loadProjects(featured?: boolean, category?: ProjectCategory): void {
         const list: ProjectEntryList = this.fetchProjectData(featured, category);
 
         for (const name in list) {
@@ -177,5 +177,6 @@ class ProjectFooter extends PageElement {
     // propogates frame
     public loadProjectFooter(): void {
         this.button.setAttribute('href', this.project.data.href);
+        if (this.project.data.button) this.button.textContent = this.project.data.button;
     }
 }

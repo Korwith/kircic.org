@@ -35,7 +35,7 @@ class AboutSegment extends GlassPageSegment {
         language_row.addIconList(Language_Icons);
 
         this.addDescription('Thaddeus MW');
-        this.addDescription('Fluent in JavaScript, TypeScript, Java, Lua, HTML, CSS');
+        this.addDescription('Fluent in JavaScript, TypeScript, Java, Lua, Python, HTML, CSS');
 
         const os_row: SpanIconRow = new SpanIconRow(this);
         os_row.setText('Linux');
